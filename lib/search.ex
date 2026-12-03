@@ -227,9 +227,16 @@ defmodule Bonfire.Search do
       ids = Enums.ids(hits)
 
       ids
-      |> Bonfire.Boundaries.load_pointers(skip_boundary_check: true)
+      |> load_pointers(skip_boundary_check: true)
       |> reorder_by_ids(ids)
     end
+  end
+
+  # without boundaries there is no way to load the hits as objects, and nothing is shown rather than anything unchecked
+  defp load_pointers(ids, opts) do
+    if boundaries = maybe_module(Bonfire.Boundaries),
+      do: boundaries.load_pointers(ids, opts),
+      else: []
   end
 
   @doc """
@@ -250,7 +257,7 @@ defmodule Bonfire.Search do
 
     index_only =
       if index_only_ids != [],
-        do: Bonfire.Boundaries.load_pointers(index_only_ids, skip_boundary_check: true),
+        do: load_pointers(index_only_ids, skip_boundary_check: true),
         else: []
 
     (db_results ++ index_only)
@@ -334,7 +341,7 @@ defmodule Bonfire.Search do
     ids = Enums.ids(hits)
 
     ids
-    |> Bonfire.Boundaries.load_pointers(skip_boundary_check: true)
+    |> load_pointers(skip_boundary_check: true)
     |> reorder_by_ids(ids)
   end
 
@@ -472,7 +479,7 @@ defmodule Bonfire.Search do
   defp hit_index_type(%{index_type: type}) when is_binary(type), do: type
   defp hit_index_type(%{"index_type" => type}) when is_binary(type), do: type
 
-  defp hit_index_type(%{__struct__: module} = hit) when module != Needle.Pointer do
+  defp hit_index_type(%{__struct__: module}) when module != Needle.Pointer do
     Types.module_to_str(module)
   end
 
@@ -727,7 +734,7 @@ defmodule Bonfire.Search do
       ids = Enums.ids(hits)
 
       if ids != [],
-        do: Bonfire.Boundaries.load_pointers(ids, skip_boundary_check: true),
+        do: load_pointers(ids, skip_boundary_check: true),
         else: hits
     else
       debug("skip loading for public index")
@@ -738,7 +745,10 @@ defmodule Bonfire.Search do
   def maybe_boundarise(hits, _closed, opts) do
     opts = to_options(opts)
 
-    if Bonfire.Boundaries.Queries.skip_boundary_check?(opts) do
+    # without boundaries the check is never skipped, and the closed branch below then shows nothing
+    queries = maybe_module(Bonfire.Boundaries.Queries)
+
+    if queries && queries.skip_boundary_check?(opts) do
       maybe_boundarise(hits, :public, opts)
     else
       # WIP: filter by boundaries for closed index
@@ -751,7 +761,7 @@ defmodule Bonfire.Search do
       if current_user = current_user(opts) do
         # search lists what the viewer may `:see`, as feeds do: `:see` is discoverability, and a hit the viewer may not `:read` is shown without its content by `ActivityLive` (`can_read?/2`, from the boundaries its `update_many` loads for the page)
         visible =
-          Bonfire.Boundaries.load_pointers(list_of_ids,
+          load_pointers(list_of_ids,
             current_user: current_user,
             verbs: e(opts, :verbs, [:see]),
             ids_only: not sonic?

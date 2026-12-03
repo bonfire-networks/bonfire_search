@@ -5,7 +5,6 @@ if Application.compile_env(:bonfire_api_graphql, :modularity) != :disabled and
 
     use Absinthe.Schema.Notation
     use Bonfire.Common.Utils
-    import Untangle
 
     alias Bonfire.API.GraphQL
 

@@ -6,7 +6,7 @@ defmodule Bonfire.Search.MeiliLib do
   alias Bonfire.Search.Indexer
 
   alias Meilisearch.{Client, Document, Index, Settings}
-  alias Meilisearch.Settings.{Faceting, FilterableAttributes, SearchableAttributes}
+  alias Meilisearch.Settings.{FilterableAttributes, SearchableAttributes}
 
   use Bonfire.Search.Adapter
 

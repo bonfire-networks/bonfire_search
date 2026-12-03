@@ -20,7 +20,7 @@ defmodule Bonfire.Search.DB do
   Main search implementation using database queries
   """
   @impl true
-  def search(string, opts, calculate_facets, filter_facets) when is_map(filter_facets) do
+  def search(string, opts, _calculate_facets, filter_facets) when is_map(filter_facets) do
     search_results =
       run_search_db(
         string,
@@ -181,7 +181,7 @@ defmodule Bonfire.Search.DB do
 
   defp search_query_module(_), do: nil
 
-  def default_types(opts \\ []) do
+  def default_types(_opts \\ []) do
     # TODO: make default types generated/configurable
     [Bonfire.Data.Identity.User, Bonfire.Data.Social.Post, Bonfire.Tag.Tagged]
   end

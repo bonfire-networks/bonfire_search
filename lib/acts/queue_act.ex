@@ -10,7 +10,6 @@ defmodule Bonfire.Search.Acts.Queue do
   # alias Bonfire.Epics
   # alias Bonfire.Epics.Act
   alias Bonfire.Epics.Epic
-  alias Bonfire.Common.Utils
   use Bonfire.Common.Repo
   alias Ecto.Changeset
 
