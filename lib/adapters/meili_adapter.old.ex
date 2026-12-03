@@ -152,15 +152,22 @@ defmodule Bonfire.Search.Meili do
         }
       end)
       |> debug("did_structs")
-      |> Bonfire.Social.Activities.activity_preloads(
-        [
-          # :with_post_content, 
-          # :with_subject, 
-          :with_reply_to
-          # :tags
-        ],
-        opts
-      )
+      |> then(fn structs ->
+        if activities = Bonfire.Common.Extend.maybe_module(Bonfire.Social.Activities) do
+          activities.activity_preloads(
+            structs,
+            [
+              # :with_post_content,
+              # :with_subject,
+              :with_reply_to
+              # :tags
+            ],
+            opts
+          )
+        else
+          structs
+        end
+      end)
       |> Map.put(result, :hits, ...)
     else
       {:ok, %{body: result}} ->

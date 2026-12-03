@@ -81,7 +81,9 @@ defmodule Bonfire.Search.Indexer do
   end
 
   def maybe_index_object(nil, _, _), do: error("object is nil, skipping indexing")
-  def maybe_index_object(nil), do: error("object is nil, skipping indexing")
+
+  # TODO: redundant with the clause above (the defaults of `maybe_index_object/3` define the 1-arity version, which passes `nil` to it), and defining both makes the compiler warn that the clauses are not grouped
+  # def maybe_index_object(nil), do: error("object is nil, skipping indexing")
 
   def maybe_index_object(object, index \\ nil, adapter \\ adapter()) do
     indexable_object =

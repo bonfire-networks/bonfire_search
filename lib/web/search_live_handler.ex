@@ -203,10 +203,12 @@ defmodule Bonfire.Search.LiveHandler do
           socket
           |> assign(searching_direct: true)
           |> start_async(:direct_lookup, fn ->
-            Bonfire.Federate.ActivityPub.AdapterUtils.get_by_url_ap_id_or_username(q,
-              user_id: id(current_user)
-            )
-            |> debug("got_by_url_ap_id_or_username")
+            if adapter_utils = maybe_module(Bonfire.Federate.ActivityPub.AdapterUtils) do
+              adapter_utils.get_by_url_ap_id_or_username(q, user_id: id(current_user))
+              |> debug("got_by_url_ap_id_or_username")
+            else
+              {:error, :not_found}
+            end
           end)
         else
           socket
@@ -289,6 +291,47 @@ defmodule Bonfire.Search.LiveHandler do
     end
   end
 
+  # Handle case where no federated result is found
+
+  # Handle errors in the federated lookup (just log, don't affect UI)
+  def handle_async(:direct_lookup, {:exit, reason}, socket) do
+    warn(reason, "Federated lookup failed")
+    {:noreply, assign(socket, searching_direct: false)}
+  end
+
+  def handle_async(:direct_lookup, _, socket) do
+    # The federated lookup (of a URL or @handle) found nothing. If federation isn't open, it likely
+    # couldn't reach the remote server — tell the user why (#647/#2058). Open + manual modes both
+    # allow on-demand lookup, so a not-found there is genuine and gets no notice.
+    socket =
+      case maybe_apply(Bonfire.Federate.ActivityPub, :federation_mode, [current_user(socket)],
+             fallback_return: true
+           ) do
+        false ->
+          assign_flash(
+            socket,
+            :info,
+            l(
+              "Federation is currently disabled, so profiles or posts from other servers can't be looked up."
+            )
+          )
+
+        :allowlist_only ->
+          assign_flash(
+            socket,
+            :info,
+            l(
+              "This instance only federates with allow-listed servers, so that profile or post may not be reachable."
+            )
+          )
+
+        _ ->
+          socket
+      end
+
+    {:noreply, assign(socket, searching_direct: false)}
+  end
+
   defp handle_direct_lookup_result(
          socket,
          federated_object_or_character,
@@ -349,47 +392,6 @@ defmodule Bonfire.Search.LiveHandler do
     do: Types.object_type_schema(object) == Bonfire.Classify.Category
 
   defp group_hit?(hit), do: group_type?(e(hit, :activity, :object, nil) || hit)
-
-  # Handle case where no federated result is found
-
-  # Handle errors in the federated lookup (just log, don't affect UI)
-  def handle_async(:direct_lookup, {:exit, reason}, socket) do
-    warn(reason, "Federated lookup failed")
-    {:noreply, assign(socket, searching_direct: false)}
-  end
-
-  def handle_async(:direct_lookup, _, socket) do
-    # The federated lookup (of a URL or @handle) found nothing. If federation isn't open, it likely
-    # couldn't reach the remote server — tell the user why (#647/#2058). Open + manual modes both
-    # allow on-demand lookup, so a not-found there is genuine and gets no notice.
-    socket =
-      case maybe_apply(Bonfire.Federate.ActivityPub, :federation_mode, [current_user(socket)],
-             fallback_return: true
-           ) do
-        false ->
-          assign_flash(
-            socket,
-            :info,
-            l(
-              "Federation is currently disabled, so profiles or posts from other servers can't be looked up."
-            )
-          )
-
-        :allowlist_only ->
-          assign_flash(
-            socket,
-            :info,
-            l(
-              "This instance only federates with allow-listed servers, so that profile or post may not be reachable."
-            )
-          )
-
-        _ ->
-          socket
-      end
-
-    {:noreply, assign(socket, searching_direct: false)}
-  end
 
   @overview_people_limit 6
 

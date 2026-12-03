@@ -40,10 +40,13 @@ if Application.compile_env(:bonfire_api_graphql, :modularity) != :disabled and
 
     defp search_activities(_parent, %{filter: filter}, info) do
       search_meilisearch(filter, info, "Bonfire.Data.Social.Post", fn id, current_user ->
-        case Bonfire.Social.Activities.read(id,
-               current_user: current_user,
-               preload: [:with_subject, :with_object_more, :with_creator, :with_media]
-             ) do
+        activities = Bonfire.Common.Extend.maybe_module(Bonfire.Social.Activities)
+
+        case activities &&
+               activities.read(id,
+                 current_user: current_user,
+                 preload: [:with_subject, :with_object_more, :with_creator, :with_media]
+               ) do
           {:ok, activity} -> [activity]
           _ -> []
         end
@@ -52,7 +55,9 @@ if Application.compile_env(:bonfire_api_graphql, :modularity) != :disabled and
 
     defp search_users(_parent, %{filter: filter}, info) do
       search_meilisearch(filter, info, "Bonfire.Data.Identity.User", fn id, current_user ->
-        case Bonfire.Me.Users.by_id(id, current_user: current_user) do
+        users = Bonfire.Common.Extend.maybe_module(Bonfire.Me.Users)
+
+        case users && users.by_id(id, current_user: current_user) do
           {:ok, user} ->
             [Bonfire.Common.Repo.maybe_preload(user, [:character, :profile])]
 

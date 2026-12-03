@@ -70,10 +70,14 @@ defmodule Bonfire.Search.Filters do
       %{object_types: [:article]}
   """
   def cast_filters(params) when is_map(params) do
-    params
-    |> FeedFilters.changeset()
-    |> Map.get(:changes)
-    |> compact()
+    if feed_filters = Bonfire.Common.Extend.maybe_module(FeedFilters) do
+      params
+      |> feed_filters.changeset()
+      |> Map.get(:changes)
+      |> compact()
+    else
+      %{}
+    end
   end
 
   def cast_filters(_), do: %{}

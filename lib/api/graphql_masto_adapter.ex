@@ -145,10 +145,10 @@ if Application.compile_env(:bonfire_api_graphql, :modularity) != :disabled do
 
     # Search for statuses/posts - delegates to Social adapter for interaction state handling
     defp search_statuses(query, opts, conn) do
-      alias Bonfire.Social.API.GraphQLMasto.Adapter, as: SocialAdapter
-
       # Delegate to social adapter which has the activity fragment and batch loading helpers
-      SocialAdapter.search_statuses_for_api(query, opts, conn)
+      if social_adapter = maybe_module(Bonfire.Social.API.GraphQLMasto.Adapter),
+        do: social_adapter.search_statuses_for_api(query, opts, conn),
+        else: []
     rescue
       e ->
         error(e, "Search statuses failed")

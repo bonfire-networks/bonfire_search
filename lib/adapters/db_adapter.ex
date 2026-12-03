@@ -13,6 +13,7 @@ defmodule Bonfire.Search.DB do
   @impl true
   def healthy?, do: true
 
+  @impl true
   def batch_indexing?, do: false
 
   @doc """

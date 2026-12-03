@@ -347,12 +347,16 @@ defmodule Bonfire.Search do
         if feed_filters(opts) != %{} do
           load_activities_for_search(Enums.ids(search_result.activity_hits), opts)
         else
-          search_result.activity_hits
-          |> Bonfire.Social.Activities.activity_preloads(@search_preloads,
-            current_user: current_user(opts)
-          )
-          |> Enum.map(&backfill_subject_id/1)
-          |> Bonfire.Social.Activities.prepare_subject_and_creator(opts)
+          if activities_module = Bonfire.Common.Extend.maybe_module(Bonfire.Social.Activities) do
+            search_result.activity_hits
+            |> activities_module.activity_preloads(@search_preloads,
+              current_user: current_user(opts)
+            )
+            |> Enum.map(&backfill_subject_id/1)
+            |> activities_module.prepare_subject_and_creator(opts)
+          else
+            []
+          end
         end
 
       debug(search_result.user_hits, "search_and_load: user_hits before preload")
@@ -370,9 +374,13 @@ defmodule Bonfire.Search do
       activities = load_activities_for_search(search_result.activity_hits, opts)
 
       users =
-        if search_result.user_hits != [],
-          do: Bonfire.Me.Users.by_ids(search_result.user_hits, skip_boundary_check: true),
-          else: []
+        with [_ | _] <- search_result.user_hits,
+             users_module when not is_nil(users_module) <-
+               Bonfire.Common.Extend.maybe_module(Bonfire.Me.Users) do
+          users_module.by_ids(search_result.user_hits, skip_boundary_check: true)
+        else
+          _ -> []
+        end
 
       Map.merge(search_result, %{activities: activities, users: users})
     end
@@ -494,14 +502,21 @@ defmodule Bonfire.Search do
     # here on top of the ID set, since query_object_extras_boundarised runs the
     # same filter pipeline as feeds. NOTE: DB-side filters can prune a page of
     # adapter hits, so filtered pages may come back sparse.
-    Bonfire.Social.FeedLoader.query_object_extras_boundarised(
-      nil,
-      Map.put(feed_filters(opts), :objects, object_ids),
-      opts
-    )
-    |> repo().many()
-    |> Bonfire.Social.Activities.prepare_subject_and_creator(opts)
-    |> reorder_by_ids(object_ids)
+    feed_loader = Bonfire.Common.Extend.maybe_module(Bonfire.Social.FeedLoader)
+    activities_module = Bonfire.Common.Extend.maybe_module(Bonfire.Social.Activities)
+
+    if feed_loader && activities_module do
+      feed_loader.query_object_extras_boundarised(
+        nil,
+        Map.put(feed_filters(opts), :objects, object_ids),
+        opts
+      )
+      |> repo().many()
+      |> activities_module.prepare_subject_and_creator(opts)
+      |> reorder_by_ids(object_ids)
+    else
+      []
+    end
   end
 
   def load_activities_for_search(_, _), do: []
@@ -692,14 +707,18 @@ defmodule Bonfire.Search do
   defp activity_hit?(_), do: false
 
   defp do_hits_preloads(objects, opts) do
-    objects
-    |> Bonfire.Social.Activities.activity_preloads(
-      [:quote_tags, :with_reply_to, :with_media, :with_creator],
-      skip_follow_reply_to: true,
-      current_user: current_user(opts)
-    )
-    |> Enum.map(&backfill_subject_id/1)
-    |> Bonfire.Social.Activities.prepare_subject_and_creator(opts)
+    if activities_module = Bonfire.Common.Extend.maybe_module(Bonfire.Social.Activities) do
+      objects
+      |> activities_module.activity_preloads(
+        [:quote_tags, :with_reply_to, :with_media, :with_creator],
+        skip_follow_reply_to: true,
+        current_user: current_user(opts)
+      )
+      |> Enum.map(&backfill_subject_id/1)
+      |> activities_module.prepare_subject_and_creator(opts)
+    else
+      objects
+    end
   end
 
   def maybe_boundarise(hits, :public, _opts) do
@@ -884,9 +903,10 @@ defmodule Bonfire.Search do
            Bonfire.Search.Indexer,
            assumed_caretaker
          ) do
-      object
+      activities_module = Bonfire.Common.Extend.maybe_module(Bonfire.Social.Activities)
+
       # FIXME: should be done in a Social act
-      |> Bonfire.Social.Activities.activity_under_object()
+      if(activities_module, do: activities_module.activity_under_object(object), else: object)
       |> module.maybe_queue_or_index(index)
     else
       # TODO: should we index in closed index in this case?
