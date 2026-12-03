@@ -151,7 +151,12 @@ defmodule Bonfire.Search.LiveHandler do
 
   def live_search(q, search_limit, facet_filters, index, socket, opts)
       when is_binary(search_limit) and search_limit != "" do
-    search_limit = String.to_integer(search_limit) || default_limit()
+    search_limit =
+      case Integer.parse(search_limit) do
+        {limit, ""} -> limit
+        _ -> default_limit()
+      end
+
     live_search(q, search_limit, facet_filters, index, socket, opts)
   end
 

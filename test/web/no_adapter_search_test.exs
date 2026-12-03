@@ -44,6 +44,17 @@ defmodule Bonfire.Search.Web.NoAdapterSearchTest do
     |> assert_has("#the_search_results", text: @no_index_hint)
   end
 
+  # no page sends a limit as a string today, so this calls the handler directly
+  test "a search limit given as a string that isn't a number falls back to the default limit" do
+    socket = %Phoenix.LiveView.Socket{}
+
+    # "5" first: a string limit reaches the search (which marks the socket as searching), so "lots" doing the same means something
+    for limit <- ["5", "lots"] do
+      assert {:noreply, %{assigns: %{searching: true}}} =
+               Bonfire.Search.LiveHandler.live_search("lemming", limit, nil, nil, socket, [])
+    end
+  end
+
   test "an @handle finds the remote actor", %{conn: conn} do
     conn
     |> visit("/search?s=" <> URI.encode_www_form(@remote_handle))
