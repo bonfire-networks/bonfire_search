@@ -76,16 +76,18 @@ defmodule Bonfire.Search.Indexer do
     end
   end
 
-  defp batch_indexing?(adapter \\ adapter()) do
+  defp batch_indexing?(adapter) do
     function_exported?(adapter, :batch_indexing?, 0) and adapter.batch_indexing?()
   end
+
+  def maybe_index_object(object, index \\ nil, adapter \\ adapter())
 
   def maybe_index_object(nil, _, _), do: error("object is nil, skipping indexing")
 
   # TODO: redundant with the clause above (the defaults of `maybe_index_object/3` define the 1-arity version, which passes `nil` to it), and defining both makes the compiler warn that the clauses are not grouped
   # def maybe_index_object(nil), do: error("object is nil, skipping indexing")
 
-  def maybe_index_object(object, index \\ nil, adapter \\ adapter()) do
+  def maybe_index_object(object, index, adapter) do
     indexable_object =
       prepare_indexable_object(object)
       |> filter_empty(nil)
@@ -187,7 +189,7 @@ defmodule Bonfire.Search.Indexer do
     end
   end
 
-  defp index_objects(objects, index, index_name, adapter \\ adapter())
+  # defp index_objects(objects, index, index_name, adapter)
 
   # index several things in an index
   defp index_objects(objects, index, index_name, adapter)
