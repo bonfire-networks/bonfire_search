@@ -23,10 +23,6 @@ defmodule Bonfire.Search.DataHelpers do
   end
 
   @doc """
-  Clears test indexes, calls the adapter's `reset_after_tests/0` hook, and
-  restores the previous adapter config.
-  """
-  @doc """
   The arguments of every call to `module.fun_name` made while `fun` runs, from every process (a LiveView's included), eg. to count how many index searches or database loads a page makes. Calls between a module's own clauses are local, so this global trace sees each outside call once.
   """
   def traced_calls({module, fun_name}, fun) do
@@ -61,6 +57,10 @@ defmodule Bonfire.Search.DataHelpers do
     |> Enum.count(&match?([^term | _], &1))
   end
 
+  @doc """
+  Clears test indexes, calls the adapter's `reset_after_tests/0` hook, and
+  restores the previous adapter config.
+  """
   def reset_indexes_after_tests(nil, _prev_adapter), do: :ok
 
   def reset_indexes_after_tests(adapter, prev_adapter) do
