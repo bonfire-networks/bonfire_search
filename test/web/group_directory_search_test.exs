@@ -93,7 +93,8 @@ defmodule Bonfire.Search.Web.GroupDirectorySearchTest do
     |> choose("This instance")
     |> assert_has(card(not_joined))
     |> refute_has(card(mirror))
-    |> choose("Joined")
+    |> visit("/groups/joined")
+    |> fill_in("Search groups", with: "plover")
     |> assert_has(card(joined))
     |> refute_has(card(not_joined))
   end
