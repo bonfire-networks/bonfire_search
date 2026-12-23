@@ -92,6 +92,42 @@ defmodule Bonfire.Search.Web.NoAdapterSearchTest do
     assert path == Bonfire.Common.URIs.path(karen)
   end
 
+  # the lookup is made for the person searching, so the request is signed with their key, and the origin serves what it shows them (a post only they may read)
+  test "a URL pasted in search is fetched signed as the user who searches", %{conn: conn, me: me} do
+    test = self()
+    url = "https://mocked.local/objects/searched-by-user"
+
+    Tesla.Mock.mock_global(fn
+      %{method: :get, url: ^url, headers: headers} ->
+        send(
+          test,
+          {:signed_with,
+           for({k, v} <- headers, String.downcase(k) in ["signature", "signature-input"], do: v)}
+        )
+
+        Tesla.Mock.json(%{
+          "@context" => "https://www.w3.org/ns/activitystreams",
+          "id" => url,
+          "type" => "Note",
+          "content" => "found by its URL",
+          "attributedTo" => @remote_actor,
+          "to" => ["https://www.w3.org/ns/activitystreams#Public"]
+        })
+
+      env ->
+        ActivityPub.Test.HttpRequestMock.request(env)
+    end)
+
+    {:ok, my_actor} = ActivityPub.Actor.get_cached(pointer: me.id)
+
+    {:ok, _view, _html} =
+      Phoenix.LiveViewTest.live(conn, "/search?s=" <> URI.encode_www_form(url))
+
+    assert_receive {:signed_with, values}, 5_000
+    assert values != [], "control: the fetch is signed"
+    assert Enum.any?(values, &String.contains?(&1, my_actor.ap_id))
+  end
+
   # a group is not a person: the lookup's result goes into its own list, which the Groups tab can reuse, and not into the people strip or the Users tab
   test "a remote group's handle shows the group among the groups, and not as a person", %{
     conn: conn
