@@ -811,7 +811,7 @@ defmodule Bonfire.Search.Web.SearchTest do
         |> assert_has("h4", text: "Content types")
         |> refute_has("h4", text: "Activity types")
         |> refute_has("h4", text: "Posted")
-        |> refute_has("*", text: "Save as custom feed")
+        |> refute_has("*", text: "Save feed")
         |> assert_has("button", text: "Apply filters")
         |> click_button("[data-toggle='article'] button", "Only")
       end)
