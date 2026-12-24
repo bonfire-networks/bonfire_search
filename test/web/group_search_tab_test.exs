@@ -32,6 +32,9 @@ defmodule Bonfire.Search.Web.GroupSearchTabTest do
   end
 
   # the test page size is 2, so one group and one topic fill the page
+  if !Bonfire.Common.Extend.extension_enabled?(:bonfire_ui_groups),
+    do: @tag(skip: "the tab and the group card need `bonfire_ui_groups`")
+
   test "the Groups tab lists matching groups and topics with the group card, and no people or content",
        %{conn: conn, me: me} do
     public_group!(fake_user!(), "Plover keepers")
@@ -60,7 +63,46 @@ defmodule Bonfire.Search.Web.GroupSearchTabTest do
     |> refute_has("#the_search_results", text: "plover sighting")
   end
 
+  # the group card is in `bonfire_ui_groups`. These run in every flavour: turning it off is the same as not having it
+  describe "without the groups UI" do
+    setup do
+      Process.put([:bonfire_ui_groups, :modularity], :disabled)
+      :ok
+    end
+
+    test "All still shows the groups it found, with no Groups tab and no link to one", %{
+      conn: conn,
+      me: me
+    } do
+      public_group!(me, "Curlew keepers")
+
+      conn
+      |> visit("/search?s=curlew")
+      |> wait_async()
+      |> assert_has("[data-role=search_groups_strip] [data-role=search_group_hit]",
+        text: "Curlew keepers"
+      )
+      |> refute_has("[data-role=search_groups_strip] a", text: "More groups")
+      |> assert_has(".tabs a", text: "Users")
+      |> refute_has(".tabs a", text: "Groups")
+    end
+
+    test "the address of the Groups tab opens All", %{conn: conn, me: me} do
+      public_group!(me, "Curlew keepers")
+
+      conn
+      |> visit("/search?s=curlew&facet[index_type]=Bonfire.Classify.Category")
+      |> wait_async()
+      |> assert_has("[data-role=search_groups_strip] [data-role=search_group_hit]",
+        text: "Curlew keepers"
+      )
+    end
+  end
+
   # labels share the Category type in the index, and are dropped when the hits are loaded
+  if !Bonfire.Common.Extend.extension_enabled?(:bonfire_ui_groups),
+    do: @tag(skip: "the tab needs `bonfire_ui_groups`")
+
   test "the Groups tab leaves labels out", %{conn: conn, me: me} do
     public_group!(me, "Lapwing keepers")
     Simulate.fake_category!(me, nil, %{name: "Lapwing label", type: :label})
@@ -73,6 +115,9 @@ defmodule Bonfire.Search.Web.GroupSearchTabTest do
   end
 
   # the test page size is 2
+  if !Bonfire.Common.Extend.extension_enabled?(:bonfire_ui_groups),
+    do: @tag(skip: "the tab needs `bonfire_ui_groups`")
+
   test "a third group shows after Load more", %{conn: conn, me: me} do
     for name <- ["Avocet first", "Avocet second", "Avocet third"], do: public_group!(me, name)
 
@@ -87,6 +132,9 @@ defmodule Bonfire.Search.Web.GroupSearchTabTest do
     |> wait_async()
     |> assert_has("[data-role=search_group_hit]", count: 3)
   end
+
+  if !Bonfire.Common.Extend.extension_enabled?(:bonfire_ui_groups),
+    do: @tag(skip: "the tab needs `bonfire_ui_groups`")
 
   test "Private only finds a members-only group for its member", %{conn: conn, me: me} do
     owner = fake_user!()
@@ -140,8 +188,12 @@ defmodule Bonfire.Search.Web.GroupSearchTabTest do
         |> assert_has("[data-role=search_groups_strip] [data-role=search_group_hit]",
           text: "Pipit keepers"
         )
-        |> assert_has("[data-role=search_groups_strip] a", text: "More groups")
         |> assert_has("#the_search_results .activity_wrapper", text: "pipit song at dawn")
+        |> then(fn session ->
+          if Bonfire.Common.Extend.extension_enabled?(:bonfire_ui_groups),
+            do: assert_has(session, "[data-role=search_groups_strip] a", text: "More groups"),
+            else: session
+        end)
       end)
 
     # the people strip's typed query on the User bucket, one search on `all` for groups and content, and one on the Hashtag bucket for the hashtag chips

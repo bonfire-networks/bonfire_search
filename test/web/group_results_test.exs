@@ -23,6 +23,9 @@ defmodule Bonfire.Search.Web.GroupResultsTest do
   end
 
   # a group is rendered through `ActivityLive` like every hit, whose dispatch ends at the group card, without the header and actions that belong to a post. The card is on the Groups tab; All shows its groups as a strip (`group_search_tab_test.exs`)
+  if !Bonfire.Common.Extend.extension_enabled?(:bonfire_ui_groups),
+    do: @tag(skip: "checks the group card, which needs `bonfire_ui_groups`")
+
   test "a group hit renders as the group's card, without a post's header or actions", %{
     conn: conn
   } do
@@ -50,6 +53,9 @@ defmodule Bonfire.Search.Web.GroupResultsTest do
     |> refute_has("[data-role=search_group_hit] [data-id=activity_actions]")
     |> refute_has("[data-role=search_group_hit] [data-id=subject_name]")
   end
+
+  if !Bonfire.Common.Extend.extension_enabled?(:bonfire_ui_groups),
+    do: @tag(skip: "checks the group card, which needs `bonfire_ui_groups`")
 
   test "a topic hit renders with the same card as a group", %{conn: conn, me: me} do
     Simulate.fake_category!(me, nil, %{name: "Shearwater counts", type: :topic})

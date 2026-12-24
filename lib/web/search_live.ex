@@ -71,6 +71,9 @@ defmodule Bonfire.Search.Web.SearchLive do
         do: Filters.hashtag_tab(),
         else: Filters.type_facet(e(params, "facet", "index_type", nil))
 
+    # an address of the Groups tab opens All where there is no such tab
+    tab = if tab == Filters.groups_tab() and not Filters.groups_tab?(), do: nil, else: tab
+
     term = search_term(params, socket)
     index = params["index"] || socket.assigns.index
     # only the Posts tab has filters, so only it reads (and casts) them from the URL

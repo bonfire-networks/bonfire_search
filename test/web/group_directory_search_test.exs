@@ -2,6 +2,8 @@ defmodule Bonfire.Search.Web.GroupDirectorySearchTest do
   @moduledoc "The /groups search asks the search index when there is one, so it finds every matching group, not only the loaded page, and pages through the hits; the view, origin and joining policy still apply."
   use Bonfire.Search.ConnCase, async: false
   @moduletag :ui
+  if !Bonfire.Common.Extend.extension_enabled?(:bonfire_ui_groups),
+    do: @moduletag(skip: "opens the groups pages, which need `bonfire_ui_groups`")
 
   alias Bonfire.Classify.Simulate
 

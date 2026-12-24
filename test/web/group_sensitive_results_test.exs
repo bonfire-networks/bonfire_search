@@ -2,6 +2,8 @@ defmodule Bonfire.Search.Web.GroupSensitiveResultsTest do
   @moduledoc "A group or topic marked sensitive in search results: its card has a badge and hides its description until shown. The description stays indexed, so a word in it still finds the group."
   use Bonfire.Search.ConnCase, async: false
   @moduletag :ui
+  if !Bonfire.Common.Extend.extension_enabled?(:bonfire_ui_groups),
+    do: @moduletag(skip: "checks the group card, which needs `bonfire_ui_groups`")
 
   alias Bonfire.Classify.Simulate
   alias Bonfire.Social.Objects

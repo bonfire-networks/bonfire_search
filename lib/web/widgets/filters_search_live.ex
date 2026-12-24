@@ -14,7 +14,7 @@ defmodule Bonfire.Search.UI.FiltersSearchLive do
       {Filters.tab_url(term, index, filters), l("All")},
       {Filters.tab_url(term, index, filters, Filters.people_tab()), l("Users")}
     ] ++
-      if(module_enabled?(Bonfire.UI.Groups.Preview.GroupLive),
+      if(Filters.groups_tab?(),
         do: [{Filters.tab_url(term, index, filters, Filters.groups_tab()), l("Groups")}],
         else: []
       ) ++

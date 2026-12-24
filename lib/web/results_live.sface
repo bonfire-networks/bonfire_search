@@ -166,7 +166,7 @@
       --}
 
       {#if e(@group_hits, []) != []}
-        {!-- groups and topics from the `all` search, as a strip like the people one. They rank among posts there, so the strip may hold only some of them, and always ends in "See all groups", which opens the Groups tab --}
+        {!-- groups and topics from the `all` search, as a strip like the people one. They rank among posts there, so the strip may hold only some of them, and ends in "More groups", which opens the Groups tab, where there is one --}
         <div
           class="flex items-center gap-2 overflow-x-auto px-4 py-3 border-t-hair border-divider [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           data-role="search_groups_strip"
@@ -191,6 +191,7 @@
             </LinkLive>
           {/for}
           <LinkPatchLive
+            :if={Bonfire.Search.Filters.groups_tab?()}
             to={Bonfire.Search.Filters.tab_url(@search, @index, %{}, Bonfire.Search.Filters.groups_tab())}
             class="flex items-center gap-1 shrink-0 min-h-11 px-3 rounded-full text-sm text-primary hover:bg-fill"
           >

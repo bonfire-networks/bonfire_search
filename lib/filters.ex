@@ -33,6 +33,10 @@ defmodule Bonfire.Search.Filters do
   def posts_tab, do: @posts_tab
   def groups_tab, do: @groups_tab
   def hashtag_tab, do: @hashtag_tab
+
+  @doc "Whether there is a Groups tab: its results are group cards, which are in `bonfire_ui_groups`. Without it, groups are only in the All tab's strip."
+  def groups_tab?, do: Bonfire.Common.Extend.module_enabled?(Bonfire.UI.Groups.Preview.GroupLive)
+
   def object_types, do: @object_types
   def media_types, do: @media_types
   def sections, do: @sections
