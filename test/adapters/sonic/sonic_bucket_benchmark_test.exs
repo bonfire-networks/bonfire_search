@@ -42,6 +42,9 @@ if Application.get_env(:bonfire_search, :adapter) == Bonfire.Search.Sonic do
     @limit 20
     # max pool started; jobs take subsets, so pool size becomes a measured axis
     @max_pool 16
+    # made while compiling, as atoms shouldn't be created at runtime
+    @search_pools for n <- 1..@max_pool,
+                      do: Bonfire.Common.Types.naughty_to_atom!("#{__MODULE__}.SearchPool#{n}")
     # simulated simultaneous searches for the inter-user concurrency jobs
     @conc_users 32
 
@@ -167,7 +170,7 @@ if Application.get_env(:bonfire_search, :adapter) == Bonfire.Search.Sonic do
     # ---------------------------------------------------------------------------
 
     defp jobs(collections) do
-      pool = start_search_pool!(@max_pool)
+      pool = start_search_pool!()
       p = fn n -> Enum.take(pool, n) end
       typed = Enum.map(@typed_skew, &elem(&1, 0))
       scope25 = scope_buckets(25)
@@ -308,10 +311,8 @@ if Application.get_env(:bonfire_search, :adapter) == Bonfire.Search.Sonic do
       end
     end
 
-    defp start_search_pool!(size) do
-      for n <- 1..size do
-        name = Module.concat(__MODULE__, "SearchPool#{n}")
-
+    defp start_search_pool! do
+      for name <- @search_pools do
         case start_supervised(
                {Sonix.Connection, Sonic.connection_opts("search", name: name)},
                id: name
