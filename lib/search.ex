@@ -422,7 +422,8 @@ defmodule Bonfire.Search do
       e(result, :estimatedTotalHits, nil) || e(result, :totalHits, nil) || result_hit_count
 
     limit = e(result, :limit, nil) || e(result, :hitsPerPage, nil) || opts[:limit] || 20
-    offset = e(result, :offset, 0) || opts[:offset] || 0
+    # an adapter that doesn't report the offset (e.g. Sonic) answered for the one asked for
+    offset = e(result, :offset, nil) || opts[:offset] || 0
 
     # If the adapter doesn't report a total (e.g. Sonic), assume there's more when we got a full page
     has_more = total_hits > offset + limit or result_hit_count == limit

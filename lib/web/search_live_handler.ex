@@ -510,36 +510,14 @@ defmodule Bonfire.Search.LiveHandler do
       groups = Enum.reject(groups, &(e(&1, :activity, :object, :type, nil) == :label))
       users = e(search_result, :users, [])
 
-      current_group_hits =
-        if live_opts[:append] && is_list(e(assigns(socket), :group_hits, nil)) do
-          Enum.uniq_by(e(assigns(socket), :group_hits, []) ++ groups, &Enums.id/1)
-        else
-          groups
-        end
-
-      # Handle pagination state - append to existing hits on load_more
-      current_hits =
-        if live_opts[:append] && is_list(e(assigns(socket), :hits, nil)) do
-          e(assigns(socket), :hits, []) ++ activities
-        else
-          activities
-        end
-
-      current_user_hits =
-        if live_opts[:append] && is_list(e(assigns(socket), :user_hits, nil)) do
-          e(assigns(socket), :user_hits, []) ++ users
-        else
-          users
-        end
-
       {:noreply,
        socket
        |> assign(
          index: search_opts[:index],
          selected_facets: facet_filters,
-         hits: current_hits,
-         user_hits: current_user_hits,
-         group_hits: current_group_hits,
+         hits: shown_hits(socket, :hits, activities, live_opts),
+         user_hits: shown_hits(socket, :user_hits, users, live_opts),
+         group_hits: shown_hits(socket, :group_hits, groups, live_opts),
          # from All's first page only (a later page keeps them)
          hashtag_hits:
            if(live_opts[:append],
@@ -559,5 +537,14 @@ defmodule Bonfire.Search.LiveHandler do
         # keep the term so the input and result-type tabs stay consistent with what was searched
         {:noreply, assign(socket, searching: false, search: q, search_term: q)}
     end
+  end
+
+  # "Load more" adds to the hits already shown, each only once: a page can repeat some when the index changed since the last one, and two components with the same id crash the page
+  defp shown_hits(socket, key, new_hits, live_opts) do
+    shown = e(assigns(socket), key, nil)
+
+    if live_opts[:append] && is_list(shown),
+      do: Enum.uniq_by(shown ++ new_hits, &Enums.id/1),
+      else: new_hits
   end
 end
