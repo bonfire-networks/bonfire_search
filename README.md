@@ -6,7 +6,7 @@ An extension for [Bonfire](https://bonfire.cafe/) to handle:
 - Ultra-fast search
 - LiveView search UI
 
-You can implement adapters for your prefered search backend. Currently adapters are included for:
+You can implement adapters for your preferred search backend. Currently adapters are included for:
 - Database
 - [Meili Search](https://www.meilisearch.com/) 
 
